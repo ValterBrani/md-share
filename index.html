@@ -1,182 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MD Share - Markdown Editor and Viewer</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect x='10' y='10' width='44' height='44' rx='10' fill='%2318253a' stroke='%236366f1' stroke-width='4'/%3E%3Cpath d='M22 24h20M22 32h20M22 40h12' stroke='%23a5b4fc' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- A shared document can be written by anyone. No inline script can run, and no data can be sent. -->
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data:; media-src https:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Write Markdown and share it as a link. The document travels inside the link, not through a server.">
+    <title>MD Share</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/css/styles.css">
-    <!-- Marked.js for parsing Markdown -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- Highlight.js for code syntax highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <!-- html2pdf for PDF generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/vendor/marked.js" defer></script>
+    <script src="assets/vendor/purify.js" defer></script>
+    <script src="assets/vendor/highlight.js" defer></script>
+    <script src="assets/js/share.js" defer></script>
+    <script src="assets/js/render.js" defer></script>
+    <script src="assets/js/marks.js" defer></script>
+    <script src="assets/js/app.js" defer></script>
 </head>
-<body data-theme="dark">
-    <!-- Theme Toggle -->
-    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
-        <span class="icon">🌙</span>
-        <span class="label">Dark</span>
-    </button>
 
-    <header>
-        <h1>📝 MD Share</h1>
-        <p class="subtitle">Markdown editor and viewer with easy sharing</p>
+<body class="editor" data-pane="write">
+    <header class="bar">
+        <h1 class="brand"><span class="mark" aria-hidden="true">#</span> MD Share</h1>
+        <div class="tabs" role="group" aria-label="Show">
+            <button type="button" id="tab-write" aria-pressed="true">Write</button>
+            <button type="button" id="tab-read" aria-pressed="false">Read</button>
+        </div>
+        <div class="tools">
+            <button type="button" id="open">Open</button>
+            <input type="file" id="file" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" hidden>
+            <button type="button" id="clear">Clear</button>
+            <button type="button" id="save">Save .md</button>
+            <button type="button" id="print">Print or PDF</button>
+        </div>
+        <button type="button" class="primary" id="share">Share</button>
     </header>
 
-    <main>
-        <div class="toolbar">
-            <div class="toolbar-left">
-                <label for="file-input" class="btn btn-primary">
-                    📁 Load file
-                </label>
-                <input type="file" id="file-input" accept=".md,.markdown,.txt" hidden>
-                <button id="btn-clear" class="btn btn-secondary">🗑️ Clear</button>
+    <noscript>
+        <p class="noscript">MD Share needs JavaScript to turn Markdown into a page.</p>
+    </noscript>
+
+    <main class="desk">
+        <section class="write" aria-label="Markdown">
+            <div class="manuscript" id="manuscript">
+                <div class="marks" id="marks" aria-hidden="true"></div>
+                <textarea id="text" aria-label="Markdown text" placeholder="Write in Markdown, or drop a file here."></textarea>
             </div>
-            <div class="toolbar-right">
-                <button id="btn-pdf" class="btn btn-secondary" title="Download as PDF">📄 PDF</button>
-                <button id="btn-share" class="btn btn-success">🔗 Share</button>
-                <button id="btn-download" class="btn btn-secondary">💾 Download</button>
+        </section>
+        <section class="read" id="read" aria-label="Page" tabindex="0">
+            <article class="doc" id="page"></article>
+            <div class="blank" id="blank">
+                <h2>Your page appears here</h2>
+                <p>Write Markdown on the left and share the result as a link. The document travels inside the link, so there is no account and nothing to upload.</p>
+                <button type="button" id="example">Load an example</button>
             </div>
-        </div>
-
-        <div class="container">
-            <div class="panel editor-panel">
-                <div class="panel-header">
-                    <h2>✏️ Markdown Editor</h2>
-                </div>
-                <textarea id="markdown-input" placeholder="Write your Markdown here...
-
-# Example title
-
-## Subtitle
-
-Here is a paragraph with **bold text** and *italic text*.
-
-- List item 1
-- List item 2
-- List item 3
-
-```javascript
-// Code block
-console.log('Hello, Markdown!');
-```
-
-[A link](https://example.com)
-"></textarea>
-            </div>
-
-            <div class="panel preview-panel">
-                <div class="panel-header">
-                    <h2>👁️ Preview</h2>
-                </div>
-                <div id="markdown-preview" class="preview-content">
-                    <p class="placeholder-text">Preview will appear here...</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Share modal -->
-        <div id="share-modal" class="modal hidden">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>🔗 Share your Markdown</h3>
-                    <button id="modal-close" class="btn-close">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <!-- Share mode selector -->
-                    <div class="mode-selector">
-                        <label>📌 Share mode:</label>
-                        <div class="mode-options">
-                            <label class="mode-option">
-                                <input type="radio" name="share-mode" value="editor" checked>
-                                <span class="mode-label">
-                                    <span class="mode-icon">✏️</span>
-                                    <span class="mode-text">
-                                        <strong>Editor</strong>
-                                        <small>Recipients can edit</small>
-                                    </span>
-                                </span>
-                            </label>
-                            <label class="mode-option">
-                                <input type="radio" name="share-mode" value="preview">
-                                <span class="mode-label">
-                                    <span class="mode-icon">👁️</span>
-                                    <span class="mode-text">
-                                        <strong>Preview</strong>
-                                        <small>Same page, read-only</small>
-                                    </span>
-                                </span>
-                            </label>
-                            <label class="mode-option">
-                                <input type="radio" name="share-mode" value="readonly">
-                                <span class="mode-label">
-                                    <span class="mode-icon">📄</span>
-                                    <span class="mode-text">
-                                        <strong>Read-only</strong>
-                                        <small>Clean page, ideal for CV</small>
-                                    </span>
-                                </span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Expiration selector -->
-                    <div class="expiration-selector">
-                        <label for="expiration-select">⏱️ Expiration:</label>
-                        <select id="expiration-select">
-                            <option value="0">Never</option>
-                            <option value="1">1 hour</option>
-                            <option value="24">24 hours</option>
-                            <option value="168" selected>7 days</option>
-                            <option value="720">30 days</option>
-                            <option value="2160">90 days</option>
-                            <option value="4320">180 days</option>
-                            <option value="8760">365 days</option>
-                        </select>
-                    </div>
-
-                    <!-- Generate button -->
-                    <button id="btn-generate-link" class="btn btn-success btn-generate">🔗 Generate Link</button>
-
-                    <!-- Link result (hidden initially) -->
-                    <div id="link-result" class="link-result hidden">
-                        <p>Your share link:</p>
-                        <div class="share-link-container">
-                            <input type="text" id="share-link" readonly>
-                            <button id="btn-copy-modal" class="btn btn-primary">Copy</button>
-                        </div>
-                        <p id="expiration-info" class="expiration-info hidden"></p>
-                    </div>
-
-                    <p class="share-note">
-                        ⚠️ Note: Content is encoded in the URL. Very long files may not work with some browsers.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Back button for preview mode -->
-        <div id="back-to-editor" class="back-button hidden">
-            <button id="btn-back" class="btn btn-primary">✏️ Open in editor</button>
-        </div>
-
-        <!-- Toast notification -->
-        <div id="toast" class="toast hidden">
-            <span id="toast-message"></span>
-        </div>
+        </section>
     </main>
 
-    <footer>
-        <p>MD Share © 2025 · <a href="https://github.com/ValterBrani/md-share" target="_blank" rel="noopener">GitHub repository</a></p>
+    <footer class="status">
+        <span id="count"></span>
+        <span id="saved"></span>
+        <span class="status-end">
+            <button type="button" class="quiet" id="theme">Dark theme</button>
+            <a href="https://github.com/ValterBrani/md-share" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+        </span>
     </footer>
 
-    <script src="assets/js/app.js"></script>
+    <dialog id="share-dialog" aria-labelledby="share-title">
+        <div class="dialog-head">
+            <h2 id="share-title">Share this document</h2>
+            <button type="button" class="quiet" id="share-close">Close</button>
+        </div>
+
+        <fieldset>
+            <legend>What the link opens</legend>
+            <label class="choice"><input type="radio" name="mode" value="read" checked>
+                <span><strong>The page alone</strong> Best for a CV or a document to read.</span></label>
+            <label class="choice"><input type="radio" name="mode" value="preview">
+                <span><strong>The page with an Edit button</strong> The reader can open a copy in the editor.</span></label>
+            <label class="choice"><input type="radio" name="mode" value="edit">
+                <span><strong>The editor</strong> The reader gets their own copy to change.</span></label>
+        </fieldset>
+
+        <div class="row">
+            <label for="expires">Stops opening after</label>
+            <select id="expires">
+                <option value="0">Never</option>
+                <option value="1">1 hour</option>
+                <option value="24">24 hours</option>
+                <option value="168" selected>7 days</option>
+                <option value="720">30 days</option>
+                <option value="2160">90 days</option>
+                <option value="4320">180 days</option>
+                <option value="8760">1 year</option>
+            </select>
+        </div>
+
+        <div class="link-row">
+            <input type="text" id="link" readonly aria-label="Share link" aria-describedby="link-note">
+            <button type="button" class="primary" id="copy">Copy link</button>
+        </div>
+        <p id="link-note" role="status"></p>
+        <p class="soft">Anyone with the link can read the document, and an expired link can still be decoded by someone who knows how. Don’t put passwords or private data in it.</p>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"><span id="toast-text"></span><button type="button" id="toast-action" hidden></button></div>
 </body>
+
 </html>
